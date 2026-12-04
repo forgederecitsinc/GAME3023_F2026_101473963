@@ -24,7 +24,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Shape", meta = (DisplayName = "Battery Shape"))
-	ELiveWireShape BatteryShape = ELiveWireShape::Cube;
+	ELiveWireShape BatteryShape = ELiveWireShape::Cube; //cube by default
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UCapsuleComponent> CapsuleComponent;
@@ -34,17 +34,17 @@ public:
 
 	bool bEnableIdleAnimation = true;
 
-	float RotationSpeed = 120.0f;
+	float RotationSpeed = 70.0f;
 
-	float BatteryPickupRadius = 115.0f;
+	float BatteryPickupRadius = 130.0f;
 
 	float BobFrequency = 2.0f;
 
 	float BobAmplitude = 10.0f;
 
-	bool bIsCarried = false;
+	bool bIsCarried = false; //by the player
 
-	bool bIsSocketed = false;
+	bool bIsSocketed = false; //in a power cylinder socket
 
 	FVector SpawnOrigin;
 

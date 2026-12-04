@@ -8,7 +8,7 @@ class UWorld;
 
 // Shapes used to visually match batteries with their corresponding laser guns.
 UENUM(BlueprintType)
-enum class ELiveWireShape : uint8
+enum class ELiveWireShape : uint8 //8 bits meaning it can hold values from 0 to 255, which is more than enough for our 4 shapes
 {
 	Cube		UMETA(DisplayName = "Cube"),
 	Sphere		UMETA(DisplayName = "Sphere"),

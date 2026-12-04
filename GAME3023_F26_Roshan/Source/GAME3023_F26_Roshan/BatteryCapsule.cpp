@@ -56,15 +56,15 @@ void ABatteryCapsule::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (bIsCarried || bIsSocketed || !bEnableIdleAnimation)
+	if (bIsCarried || bIsSocketed || !bEnableIdleAnimation) // Skip animation if battery is being carried or socketed
 	{
 		return;
 	}
 
-	AddActorLocalRotation(FRotator(0.0f, RotationSpeed * DeltaTime, 0.0f));
-	RunningTime += DeltaTime;
-	const float DeltaZ = FMath::Sin(RunningTime * BobFrequency) * BobAmplitude;
-	SetActorLocation(BaseLocation + FVector(0.0f, 0.0f, DeltaZ));
+	AddActorLocalRotation(FRotator(0.0f, RotationSpeed * DeltaTime, 0.0f)); // Rotate battery around its local Y-axis for idle spinning effect
+	RunningTime += DeltaTime; // Increment running time for bobbing calculation
+	const float DeltaZ = FMath::Sin(RunningTime * BobFrequency) * BobAmplitude; // Calculate vertical bobbing offset using sine wave for smooth up-and-down motion
+	SetActorLocation(BaseLocation + FVector(0.0f, 0.0f, DeltaZ)); // Apply bobbing offset to battery's Z position while keeping X and Y constant
 }
 
 // Shows interaction prompt when player walks into pickup range

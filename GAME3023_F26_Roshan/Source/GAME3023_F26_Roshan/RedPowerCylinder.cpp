@@ -233,13 +233,14 @@ AActor* ARedPowerCylinder::TraceLaserBeam(float& OutDistance, bool& bOutHitObsta
 		Params.AddIgnoredActor(InsertedBattery);
 	}
 
+	// Perform a sweep to detect obstacles and targets along the laser beam path.
 	FHitResult Hit;
 	AActor* HitActor = nullptr;
 	const FCollisionShape BeamSweepShape = FCollisionShape::MakeSphere(FMath::Max(4.0f, LaserThickness * 0.5f));
 	if (World->SweepSingleByChannel(Hit, Start, DesiredEnd, FQuat::Identity, ECC_Visibility, BeamSweepShape, Params))
 	{
 		HitActor = Hit.GetActor();
-		if (bLaserStopsAtObstacles)
+		if (bLaserStopsAtObstacles) // If the laser should stop at obstacles, adjust the distance and flag that an obstacle was hit.
 		{
 			OutDistance = FMath::Max(15.0f, Hit.Distance);
 			bOutHitObstacle = true;
