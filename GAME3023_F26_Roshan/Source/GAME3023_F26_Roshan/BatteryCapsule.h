@@ -27,24 +27,26 @@ public:
 	ELiveWireShape BatteryShape = ELiveWireShape::Cube; //cube by default
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	TObjectPtr<UCapsuleComponent> CapsuleComponent;
+	TObjectPtr<UCapsuleComponent> CapsuleComponent; // The main collision component for the battery capsule.
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	TObjectPtr<USphereComponent> InteractionZone;
+	TObjectPtr<USphereComponent> InteractionZone; //trigger zone where player can interact with it
 
 	bool bEnableIdleAnimation = true;
 
-	float RotationSpeed = 70.0f;
+	float RotationSpeed = 100.0f;
 
-	float BatteryPickupRadius = 130.0f;
+	float BatteryPickupRadius = 120.0f; //more than 130 would make player pickup battery in some spots
 
 	float BobFrequency = 2.0f;
 
 	float BobAmplitude = 10.0f;
 
+	//by default the battery is at idle state
+
 	bool bIsCarried = false; //by the player
 
-	bool bIsSocketed = false; //in a power cylinder socket
+	bool bIsSocketed = false; //in a cylinder socket
 
 	FVector SpawnOrigin;
 

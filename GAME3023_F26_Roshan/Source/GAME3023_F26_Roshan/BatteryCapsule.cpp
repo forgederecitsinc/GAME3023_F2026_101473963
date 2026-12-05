@@ -199,7 +199,7 @@ void ABatteryCapsule::ResetToWorldLocation(const FVector& TargetLocation)
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform); // Detach from any parent actor or component
 	SetActorLocation(TargetLocation); // Move battery to the specified world location
 	SetActorRotation(FRotator::ZeroRotator); // Reset rotation to default orientation
-	SetActorRelativeScale3D(FVector::OneVector); // Reset scale to default size
+	SetActorRelativeScale3D(FVector::OneVector); // Reset scale to 1.0 size
 
 	BaseLocation = TargetLocation;
 	RunningTime = 0.0f;
