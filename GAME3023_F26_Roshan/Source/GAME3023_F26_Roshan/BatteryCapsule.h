@@ -36,8 +36,8 @@ public:
 
 	float RotationSpeed = 100.0f;
 
-	float BatteryPickupRadius = 120.0f; //more than 130 would make player pickup battery in some spots
-
+	float BatteryPickupRadius = 120.0f;
+	
 	float BobFrequency = 2.0f;
 
 	float BobAmplitude = 10.0f;

@@ -14,20 +14,16 @@ class ADroneLaserParticle;
 UENUM(BlueprintType)
 enum class EEnemyDroneState : uint8
 {
- // UMETA: umeta
 	Patrolling		UMETA(DisplayName = "Patrolling At Z >= 1000"),
- // UMETA: umeta
 	TrackingPlayer	UMETA(DisplayName = "Player Caught (5s Escape Timer)"),
- // UMETA: umeta
 	DivingToLatch	UMETA(DisplayName = "Diving Down To Latch & Kill"),
- // UMETA: umeta
 	LatchedKilled	UMETA(DisplayName = "Latched Onto Player (Killed)")
 };
 
 UCLASS()
 class GAME3023_F26_ROSHAN_API AEnemyDrone : public AActor
 {
-	GENERATED_BODY()
+	GENERATED_BODY();
 	
 public:	
 	// Constructor: creates the drone mesh, light, and base components.

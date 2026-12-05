@@ -14,7 +14,6 @@ enum class ELiveWireShape : uint8 //8 bits meaning it can hold values from 0 to 
 	Sphere		UMETA(DisplayName = "Sphere"),
 	Cylinder	UMETA(DisplayName = "Cylinder"),
 	Cone		UMETA(DisplayName = "Cone"),
-	Star 		UMETA(DisplayName = "Star"),
 };
 
 namespace LiveWireUtils

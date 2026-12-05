@@ -508,7 +508,7 @@ bool ARedPowerCylinder::InsertBattery(ABatteryCapsule* Battery)
 
 	InsertedBattery = Battery;
 	bHasBattery = true;
-	Battery->OnSocketed(this, BatterySocket);
+	Battery->OnSocketed(this, BatterySocket); //battery gets attached to the socket
 
 	const bool bMatched = (Battery->BatteryShape == RequiredShape);
 	bIsPowered = bMatched;

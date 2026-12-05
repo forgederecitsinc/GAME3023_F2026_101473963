@@ -140,14 +140,14 @@ void ABatteryCapsule::OnCollected(AGAME3023_F26_RoshanCharacter* Player)
 		SetActorRelativeRotation(FRotator::ZeroRotator);
 	}
 
-	SetActorRelativeScale3D(FVector(0.35f));
+	SetActorRelativeScale3D(FVector(0.35f)); //scales down the mesh
 }
 
 // Snaps battery into a cylinder or socket and locks its transform
 void ABatteryCapsule::OnSocketed(AActor* SocketActor, USceneComponent* AttachTargetComp)
 {
-	bIsCarried = false;
-	bIsSocketed = true;
+	bIsCarried = false; //not being carried anymore
+	bIsSocketed = true; //now it's socketed
 
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 
