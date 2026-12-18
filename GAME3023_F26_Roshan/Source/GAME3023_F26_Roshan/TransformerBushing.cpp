@@ -117,10 +117,67 @@ void ATransformerBushing::SetLitUp(bool bLit)
 	OnTransformerStateChanged.Broadcast(this, bIsLitUp);
 }
 
+// SetMeshColors: creates dynamic materials if needed and sets base + emissive color on all slots.
+void ATransformerBushing::SetMeshColors(const FLinearColor& BaseColor, const FLinearColor& EmissiveColor)
+{
+	if (!bOverrideMeshMaterials || !BushingMesh)
+	{
+		return;
+	}
+
+	const int32 NumMats = BushingMesh->GetNumMaterials();
+	if (NumMats == 0)
+	{
+		if (UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+		{
+			if (UMaterialInstanceDynamic* Dyn = UMaterialInstanceDynamic::Create(BaseMat, this))
+			{
+				BushingMesh->SetMaterial(0, Dyn);
+				Dyn->SetVectorParameterValue(TEXT("Color"), BaseColor);
+				Dyn->SetVectorParameterValue(TEXT("BaseColor"), BaseColor);
+				Dyn->SetVectorParameterValue(TEXT("Emissive Color"), EmissiveColor);
+				Dyn->SetVectorParameterValue(TEXT("EmissiveColor"), EmissiveColor);
+				Dyn->SetVectorParameterValue(TEXT("Emissive"), EmissiveColor);
+			}
+		}
+		return;
+	}
+
+	for (int32 i = 0; i < NumMats; ++i)
+	{
+		UMaterialInstanceDynamic* Dyn = Cast<UMaterialInstanceDynamic>(BushingMesh->GetMaterial(i));
+		if (!Dyn)
+		{
+			UMaterialInterface* SourceMat = BushingMesh->GetMaterial(i);
+			if (!SourceMat)
+			{
+				SourceMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			}
+			if (SourceMat)
+			{
+				Dyn = UMaterialInstanceDynamic::Create(SourceMat, this);
+				if (Dyn)
+				{
+					BushingMesh->SetMaterial(i, Dyn);
+				}
+			}
+		}
+
+		if (Dyn)
+		{
+			Dyn->SetVectorParameterValue(TEXT("Color"), BaseColor);
+			Dyn->SetVectorParameterValue(TEXT("BaseColor"), BaseColor);
+			Dyn->SetVectorParameterValue(TEXT("Emissive Color"), EmissiveColor);
+			Dyn->SetVectorParameterValue(TEXT("EmissiveColor"), EmissiveColor);
+			Dyn->SetVectorParameterValue(TEXT("Emissive"), EmissiveColor);
+		}
+	}
+}
+
 // SetMeshEmissive: applies an emissive color to the bushing material.
 void ATransformerBushing::SetMeshEmissive(const FLinearColor& Color)
 {
-	if (!BushingMesh)
+	if (!bOverrideMeshMaterials || !BushingMesh)
 	{
 		return;
 	}
@@ -193,7 +250,7 @@ FLinearColor ATransformerBushing::GetActiveLitColor() const
 	return NeonLitColor;
 }
 
-// UpdateAppearance: updates the bushing light and glowing state.
+// UpdateAppearance: updates the bushing light, base color, and glowing state.
 void ATransformerBushing::UpdateAppearance()
 {
 	const bool bShouldGlow = bIsLitUp || (bPreviewLitInEditor && GetWorld() && !GetWorld()->IsGameWorld());
@@ -208,4 +265,8 @@ void ATransformerBushing::UpdateAppearance()
 		BushingLight->SetSourceRadius(35.0f);
 		BushingLight->SetSoftSourceRadius(50.0f);
 	}
+
+	const FLinearColor BaseColor = bShouldGlow ? LitColor : NeonUnlitColor;
+	const FLinearColor EmissiveColor = bShouldGlow ? (LitColor * LitEmissiveMultiplier) : (NeonUnlitColor * UnlitEmissiveMultiplier);
+	SetMeshColors(BaseColor, EmissiveColor);
 }

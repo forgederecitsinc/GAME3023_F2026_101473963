@@ -32,14 +32,19 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USphereComponent> InteractionZone; //trigger zone where player can interact with it
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Animation")
 	bool bEnableIdleAnimation = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Animation")
 	float RotationSpeed = 100.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Interaction", meta = (ClampMin = "20.0"))
 	float BatteryPickupRadius = 120.0f;
-	
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Animation")
 	float BobFrequency = 2.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Animation")
 	float BobAmplitude = 10.0f;
 
 	//by default the battery is at idle state

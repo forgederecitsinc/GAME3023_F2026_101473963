@@ -25,36 +25,47 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	// Controls whether the laser is currently active.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser")
 	bool bIsLaserOn = true;
 
 	// Controls whether this hazard blocks the player's movement.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser")
 	bool bBlockPlayer = false;
 
 	// Sets the width of the laser grid.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "20.0"))
 	float GridWidth = 400.0f;
 
 	// Sets the height of the laser grid.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "20.0"))
 	float GridHeight = 300.0f;
 
 	// Sets how many beams are placed across the grid horizontally.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "0"))
 	int32 NumHorizontalBeams = 5;
 
 	// Sets how many beams are placed across the grid vertically.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "0"))
 	int32 NumVerticalBeams = 4;
 
 	// Shows or hides the horizontal beams.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser")
 	bool bEnableHorizontalBeams = true;
 
 	// Shows or hides the vertical beams.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser")
 	bool bEnableVerticalBeams = true;
 
 	// Sets how thick each laser beam appears.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "1.0"))
 	float BeamThickness = 8.0f;
 
 	// Sets how much damage the laser deals on each damage tick.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "0.0"))
 	float DamageAmount = 5.0f;
 
 	// Sets the time between each damage tick while the player overlaps the laser.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|GridLaser", meta = (ClampMin = "0.05"))
 	float DamageTickInterval = 1.0f;
 
 	// Returns true while the laser is active.

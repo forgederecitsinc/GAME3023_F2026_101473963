@@ -23,7 +23,7 @@ enum class EEnemyDroneState : uint8
 UCLASS()
 class GAME3023_F26_ROSHAN_API AEnemyDrone : public AActor
 {
-	GENERATED_BODY();
+	GENERATED_BODY()
 	
 public:	
 	// Constructor: creates the drone mesh, light, and base components.
@@ -66,28 +66,37 @@ public:
 
 	float PatrolRadius = 5000.0f;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Patrol")
 	TArray<TObjectPtr<AActor>> CustomPatrolWaypoints;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Patrol")
 	float WaypointWaitTime = 0.15f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Laser Light")
 	float LaserLightIntensity = 5000.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Laser Light")
 	FLinearColor LaserLightColor = FLinearColor(1.0f, 0.08f, 0.08f);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Laser Light")
 	float LaserInnerConeAngle = 7.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Laser Light")
 	float LaserOuterConeAngle = 10.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Laser Light")
 	float LaserAttenuationRadius = 1000.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Combat")
 	float LaserParticleDamage = 10.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Combat")
 	float LaserParticleInterval = 0.45f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Combat")
 	float LaserParticleSpeed = 1400.0f;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drone|Combat")
 	TSubclassOf<ADroneLaserParticle> LaserParticleClass;
 
 	float EscapeTimeLimit = 5.0f;

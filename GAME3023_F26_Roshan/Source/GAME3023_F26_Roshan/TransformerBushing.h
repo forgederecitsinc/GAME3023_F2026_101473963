@@ -30,33 +30,46 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (DisplayName = "Bushing Light"))
 	TObjectPtr<UPointLightComponent> BushingLight;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Color")
 	FLinearColor NeonLitColor = FLinearColor(0.00f, 0.95f, 1.00f);
 
-	FLinearColor NeonUnlitColor = FLinearColor(0.04f, 0.04f, 0.05f);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Color")
+	FLinearColor NeonUnlitColor = FLinearColor(0.14f, 0.16f, 0.20f);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
+	bool bOverrideMeshMaterials = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float LitEmissiveMultiplier = 25.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float UnlitEmissiveMultiplier = 0.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float LitLightIntensity = 8000.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float LightAttenuationRadius = 800.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
 	bool bEnableNeonIgnitionFlicker = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
 	bool bPreviewLitInEditor = false;
 
+	UPROPERTY(BlueprintReadOnly, Category = "LiveWire|Gameplay")
 	bool bIsLitUp = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Gameplay")
 	bool bStayLitOnceActivated = false;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Gameplay")
 	TObjectPtr<ALaserTarget> LinkedLaserTarget;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Audio")
 	TObjectPtr<USoundBase> LightUpSound;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Audio")
 	TObjectPtr<USoundBase> PowerDownSound;
 
 	// Delegate broadcast when the bushing turns on or off.
@@ -102,6 +115,9 @@ protected:
 private:
 	// Plays a short flicker effect when the bushing turns on.
 	void StartNeonIgnitionFlicker();
+
+	// Changes the base and emissive color on the bushing mesh material.
+	void SetMeshColors(const FLinearColor& BaseColor, const FLinearColor& EmissiveColor);
 
 	// Changes the emissive color on the bushing mesh material.
 	void SetMeshEmissive(const FLinearColor& Color);

@@ -21,7 +21,7 @@ public:
 	ALaserTarget();
 
 	// Optional bushing to light up when this target is hit by a laser.
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Gameplay")
 	TObjectPtr<ATransformerBushing> LinkedBushing;
 
 	// Root component used as the base transform of the target.

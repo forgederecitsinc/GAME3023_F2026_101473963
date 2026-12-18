@@ -79,7 +79,15 @@ void ARedPowerCylinder::BeginPlay()
 // CreatePowerDomeMaterial: creates a dynamic emissive material for the power dome.
 UMaterialInstanceDynamic* ARedPowerCylinder::CreatePowerDomeMaterial(const FLinearColor& BaseColor)
 {
-	UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	UMaterialInterface* BaseMat = PowerDomeBaseMaterial.Get();
+	if (!BaseMat && PowerDomeOriginalMaterials.Num() > 0)
+	{
+		BaseMat = PowerDomeOriginalMaterials[0];
+	}
+	if (!BaseMat)
+	{
+		BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	}
 	if (!BaseMat)
 	{
 		return nullptr;
@@ -127,14 +135,17 @@ void ARedPowerCylinder::InitPowerDome()
 		PowerDomeOriginalMaterials.Add(PowerDomeMesh->GetMaterial(i));
 	}
 
-	if (!PowerDomeGreenDynMaterial)
+	if (bOverridePowerDomeMaterial)
 	{
-		PowerDomeGreenDynMaterial = CreatePowerDomeMaterial(FLinearColor(0.05f, 1.0f, 0.15f, 1.0f));
-	}
+		if (!PowerDomeGreenDynMaterial)
+		{
+			PowerDomeGreenDynMaterial = CreatePowerDomeMaterial(PowerDomeMatchedColor);
+		}
 
-	if (!PowerDomeRedDynMaterial)
-	{
-		PowerDomeRedDynMaterial = CreatePowerDomeMaterial(FLinearColor(1.0f, 0.05f, 0.05f, 1.0f));
+		if (!PowerDomeRedDynMaterial)
+		{
+			PowerDomeRedDynMaterial = CreatePowerDomeMaterial(PowerDomeMismatchColor);
+		}
 	}
 
 	if (!PowerDomeLight && PowerDomeLightIntensity > 0.0f && GetWorld() && GetWorld()->IsGameWorld())
@@ -165,7 +176,7 @@ void ARedPowerCylinder::ApplyPowerDomeLightState(bool bLightOn)
 	const bool bShowGreen = bPoweredActive && bLightOn;
 	const bool bShowRed = bMismatchActive && bLightOn;
 
-	if (PowerDomeMesh)
+	if (bOverridePowerDomeMaterial && PowerDomeMesh)
 	{
 		for (int32 i = 0; i < PowerDomeOriginalMaterials.Num(); ++i)
 		{

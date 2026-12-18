@@ -23,7 +23,7 @@ class GAME3023_F26_ROSHAN_API ARedPowerCylinder : public AActor
 
 public:
 	// Constructor: creates the cylinder, battery socket, laser emitter, and interaction zone.
-	ARedPowerCylinder();
+	ARedPowerCylinder(); //ignore the name
 
 	// Runs every frame to update the laser and power dome.
 	virtual void Tick(float DeltaTime) override;
@@ -49,18 +49,37 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USphereComponent> InteractionZone;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.05"))
 	float PowerDomeBlinkInterval = 0.5f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float PowerDomeGlowIntensity = 15.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance", meta = (ClampMin = "0.0"))
 	float PowerDomeLightIntensity = 3000.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
+	bool bOverridePowerDomeMaterial = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
+	FLinearColor PowerDomeMatchedColor = FLinearColor(0.05f, 1.0f, 0.15f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
+	FLinearColor PowerDomeMismatchColor = FLinearColor(1.0f, 0.05f, 0.05f, 1.0f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Appearance")
+	TObjectPtr<UMaterialInterface> PowerDomeBaseMaterial;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Laser", meta = (ClampMin = "50.0"))
 	float LaserLength = 2500.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Laser", meta = (ClampMin = "1.0"))
 	float LaserThickness = 14.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Laser")
 	bool bLaserStopsAtObstacles = true;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Laser")
 	bool bPreviewLaserInEditor = false;
 
 	bool bIsTargetDetected = false;
