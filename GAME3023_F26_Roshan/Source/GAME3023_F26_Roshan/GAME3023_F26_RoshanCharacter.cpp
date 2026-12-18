@@ -13,6 +13,7 @@
 #include "GAME3023_F26_Roshan.h"
 #include "BatteryCapsule.h"
 #include "RedPowerCylinder.h"
+#include "PowerGenerator.h"
 #include "EnemyDrone.h"
 #include "EnemyBatteryThief.h"
 #include "InteractPromptWidget.h"
@@ -303,6 +304,8 @@ void AGAME3023_F26_RoshanCharacter::SetupPlayerInputComponent(UInputComponent* P
 		if (InteractAction)
 		{
 			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AGAME3023_F26_RoshanCharacter::DoInteract);
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Completed, this, &AGAME3023_F26_RoshanCharacter::StopInteract);
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Canceled, this, &AGAME3023_F26_RoshanCharacter::StopInteract);
 		}
 
 		if (DropAction)
@@ -316,10 +319,12 @@ void AGAME3023_F26_RoshanCharacter::SetupPlayerInputComponent(UInputComponent* P
 	}
 
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &AGAME3023_F26_RoshanCharacter::DoInteract);
+	PlayerInputComponent->BindKey(EKeys::E, IE_Released, this, &AGAME3023_F26_RoshanCharacter::StopInteract);
 	PlayerInputComponent->BindKey(EKeys::R, IE_Pressed, this, &AGAME3023_F26_RoshanCharacter::DoDropBattery);
 	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AGAME3023_F26_RoshanCharacter::DoDropBattery);
 
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Pressed, this, &AGAME3023_F26_RoshanCharacter::DoInteract);
+	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Released, this, &AGAME3023_F26_RoshanCharacter::StopInteract);
 
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &AGAME3023_F26_RoshanCharacter::DoDropBattery);
 }
@@ -396,16 +401,24 @@ bool AGAME3023_F26_RoshanCharacter::InteractWithCylinder(ARedPowerCylinder* Cyli
 	return true;
 }
 
-// DoInteract: starts a pickup or cylinder interaction when the interact key is pressed.
+// DoInteract: starts a pickup, cylinder, or hold-generator interaction when the interact key is pressed.
 void AGAME3023_F26_RoshanCharacter::DoInteract()
 {
-	if (bIsDead)
+	if (bIsDead || bHasWon)
 	{
 		return;
 	}
 
 	if (CurrentInteractable)
 	{
+		if (APowerGenerator* Generator = Cast<APowerGenerator>(CurrentInteractable))
+		{
+			if (Generator->BeginHoldInteract(this))
+			{
+				ActiveHoldGenerator = Generator;
+			}
+			return;
+		}
 		if (ARedPowerCylinder* RedCell = Cast<ARedPowerCylinder>(CurrentInteractable))
 		{
 			InteractWithCylinder(RedCell);
@@ -433,6 +446,21 @@ void AGAME3023_F26_RoshanCharacter::DoInteract()
 	if (!World->SweepMultiByChannel(HitResults, TraceStart, TraceEnd, FQuat::Identity, ECC_WorldDynamic, FCollisionShape::MakeSphere(180.0f), QueryParams))
 	{
 		return;
+	}
+
+	for (const FHitResult& Hit : HitResults)
+	{
+		if (APowerGenerator* Generator = Cast<APowerGenerator>(Hit.GetActor()))
+		{
+			if (Generator->CanPlayerInteract(this))
+			{
+				if (Generator->BeginHoldInteract(this))
+				{
+					ActiveHoldGenerator = Generator;
+				}
+				return;
+			}
+		}
 	}
 
 	for (const FHitResult& Hit : HitResults)
@@ -695,6 +723,20 @@ AActor* AGAME3023_F26_RoshanCharacter::FindBestInteractable()
 			}
 			return true;
 		}
+		if (APowerGenerator* Generator = Cast<APowerGenerator>(Candidate))
+		{
+			if (!Generator->CanPlayerInteract(this))
+			{
+				return false;
+			}
+			const float DistSq = FVector::DistSquared(PlayerLoc, Generator->GetActorLocation());
+			if (DistSq < BestDistSq)
+			{
+				BestCandidate = Generator;
+				BestDistSq = DistSq;
+			}
+			return true;
+		}
 		return false;
 	};
 
@@ -788,6 +830,34 @@ void AGAME3023_F26_RoshanCharacter::UpdateInteractionPrompt(float DeltaTime)
 		{
 			ActionStr = TEXT("Laser Gun (Requires Battery)");
 			TargetStr = TEXT("Laser Gun - Offline");
+		}
+	}
+	else if (APowerGenerator* Generator = Cast<APowerGenerator>(BestCandidate))
+	{
+		int32 LitCount = 0;
+		int32 TotalCount = 0;
+		const bool bAllLit = Generator->AreAllBushingsActivated(LitCount, TotalCount);
+
+		if (Generator->IsActivated())
+		{
+			ActionStr = TEXT("Generator Online");
+			TargetStr = TEXT("Power Restored - You Win!");
+		}
+		else if (!bAllLit)
+		{
+			ActionStr = FString::Printf(TEXT("Activate All Transformer Bushings (%d/%d)"), LitCount, TotalCount);
+			TargetStr = TEXT("Generator - Locked");
+		}
+		else if (Generator->IsBeingHeld())
+		{
+			const int32 Percent = FMath::RoundToInt(Generator->GetHoldProgress() * 100.0f);
+			ActionStr = FString::Printf(TEXT("Activating Generator... %d%%"), Percent);
+			TargetStr = TEXT("Hold Square / E");
+		}
+		else
+		{
+			ActionStr = TEXT("Hold Square / E to Activate Generator");
+			TargetStr = FString::Printf(TEXT("Generator - Ready (%d/%d Bushings On)"), LitCount, TotalCount);
 		}
 	}
 
@@ -1095,7 +1165,7 @@ void AGAME3023_F26_RoshanCharacter::ApplyHealthChange(float NewHealth)
 // ApplyDamageToPlayer: reduces health, updates the HUD, and starts death if health reaches zero.
 void AGAME3023_F26_RoshanCharacter::ApplyDamageToPlayer(float DamageAmount, AActor* DamageCauser)
 {
-	if (bIsDead || DamageAmount <= 0.0f)
+	if (bIsDead || bHasWon || bIsGameOver || DamageAmount <= 0.0f)
 	{
 		return;
 	}
@@ -1107,6 +1177,52 @@ void AGAME3023_F26_RoshanCharacter::ApplyDamageToPlayer(float DamageAmount, AAct
 	if (CurrentHealth <= 0.0f)
 	{
 		HandleDeath();
+	}
+}
+
+void AGAME3023_F26_RoshanCharacter::StopInteract()
+{
+	if (ActiveHoldGenerator.IsValid())
+	{
+		ActiveHoldGenerator->EndHoldInteract(this);
+		ActiveHoldGenerator.Reset();
+	}
+}
+
+void AGAME3023_F26_RoshanCharacter::HandleWin()
+{
+	if (bHasWon || bIsGameOver)
+	{
+		return;
+	}
+
+	bHasWon = true;
+	StopInteract();
+	OnGameWon.Broadcast();
+
+	if (GetCharacterMovement())
+	{
+		GetCharacterMovement()->DisableMovement();
+		GetCharacterMovement()->StopMovementImmediately();
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		DisableInput(PC);
+	}
+
+	UE_LOG(LogTemplateCharacter, Log, TEXT("[LiveWire Win] Player '%s' activated the generator and won the game!"), *GetNameSafe(this));
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			-1,
+			8.0f,
+			FColor::Green,
+			TEXT("[YOU WIN] Generator Activated! All power restored!"),
+			true,
+			FVector2D(1.8f, 1.8f)
+		);
 	}
 }
 

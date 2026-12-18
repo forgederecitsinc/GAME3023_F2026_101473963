@@ -8,6 +8,7 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnPlayerHealthChanged, float, CurrentHealth, float, MaxHealth, float, DeltaHealth);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerDied);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerGameOver);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPlayerGameWon);
 
 #include "GAME3023_F26_RoshanCharacter.generated.h"
 
@@ -16,6 +17,7 @@ class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
 class ABatteryCapsule;
+class APowerGenerator;
 class UInteractPromptWidget;
 class UPlayerHealthHUDWidget;
 class USoundBase;
@@ -60,6 +62,8 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<AActor> CurrentInteractable;
+
+	TWeakObjectPtr<APowerGenerator> ActiveHoldGenerator;
 
 public:
 	float CameraPitch = -60.0f;
@@ -147,6 +151,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Interaction")
  // Handles DoInteract interaction
 	virtual void DoInteract();
+
+	UFUNCTION(BlueprintCallable, Category="Interaction")
+ // Ends any active hold interaction
+	virtual void StopInteract();
 
 	UFUNCTION(BlueprintCallable, Category="Inventory")
  // Battery state and handling
@@ -296,6 +304,17 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "LiveWire|Health")
 	bool IsGameOver() const { return bIsGameOver; }
+
+	bool bHasWon = false;
+
+	UPROPERTY(BlueprintAssignable, Category = "LiveWire|Win")
+	FOnPlayerGameWon OnGameWon;
+
+	UFUNCTION(BlueprintCallable, Category = "LiveWire|Win")
+	void HandleWin();
+
+	UFUNCTION(BlueprintPure, Category = "LiveWire|Win")
+	bool HasWon() const { return bHasWon; }
 
 	UFUNCTION(BlueprintCallable, Category = "LiveWire|Health")
  // Spawning logic and management
