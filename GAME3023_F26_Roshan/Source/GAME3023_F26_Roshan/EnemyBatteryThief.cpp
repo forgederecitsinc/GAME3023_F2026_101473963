@@ -66,6 +66,12 @@ AEnemyBatteryThief::AEnemyBatteryThief()
 	PlayerTouchTrigger->OnComponentBeginOverlap.AddDynamic(this, &AEnemyBatteryThief::OnPlayerTouchBeginOverlap);
 
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+
+	SpawnLocations = {
+		FVector(-878.0f, -3679.0f, 40.0f),
+		FVector(1700.0f, 2900.0f, 40.0f),
+		FVector(-1680.0f, 2900.0f, 40.0f)
+	};
 }
 
 // OnConstruction: refreshes thief settings and appearance in the editor.
@@ -145,9 +151,35 @@ void AEnemyBatteryThief::BeginPlay()
 
 	RefreshEnemySettings();
 
-	if (bSnapToSpawnLocationOnStart)
+	if (SpawnPoints.Num() > 0)
 	{
-		SetActorLocationAndRotation(SpawnLocation, SpawnRotation);
+		TArray<AActor*> ValidSpawnPoints;
+		for (AActor* PointActor : SpawnPoints)
+		{
+			if (IsValid(PointActor))
+			{
+				ValidSpawnPoints.Add(PointActor);
+			}
+		}
+
+		if (ValidSpawnPoints.Num() > 0)
+		{
+			const int32 ChosenIndex = bPickRandomSpawnPoint ? FMath::RandRange(0, ValidSpawnPoints.Num() - 1) : 0;
+			AActor* ChosenPoint = ValidSpawnPoints[ChosenIndex];
+			SetActorLocationAndRotation(ChosenPoint->GetActorLocation(), ChosenPoint->GetActorRotation());
+		}
+	}
+	else if (bSnapToSpawnLocationOnStart)
+	{
+		if (SpawnLocations.Num() > 0)
+		{
+			const int32 ChosenIndex = bPickRandomSpawnPoint ? FMath::RandRange(0, SpawnLocations.Num() - 1) : 0;
+			SetActorLocationAndRotation(SpawnLocations[ChosenIndex], SpawnRotation);
+		}
+		else
+		{
+			SetActorLocationAndRotation(SpawnLocation, SpawnRotation);
+		}
 	}
 
 	const FVector StartPos = GetActorLocation();
@@ -729,14 +761,22 @@ bool AEnemyBatteryThief::BuildPathToWorldLocation(const FVector& DestinationWorl
 	const FVector CurrentLocation = GetActorLocation();
 	FVector PathStartPos = CurrentLocation;
 	FNavLocation ProjectedStart;
-	if (NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(200.0f, 200.0f, 350.0f)))
+	const bool bHasNavAtStart = NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(450.0f, 450.0f, 500.0f));
+	if (bHasNavAtStart)
 	{
 		PathStartPos = ProjectedStart.Location;
 	}
 
 	FNavLocation ProjectedTarget;
-	if (!NavSys->ProjectPointToNavigation(DestinationWorldPos, ProjectedTarget, FVector(250.0f, 250.0f, 400.0f)))
+	if (!NavSys->ProjectPointToNavigation(DestinationWorldPos, ProjectedTarget, FVector(450.0f, 450.0f, 500.0f)))
 	{
+		if (!bHasNavAtStart || bIsFollowingPlayer)
+		{
+			CurrentPathPoints.Add(CurrentLocation);
+			CurrentPathPoints.Add(DestinationWorldPos);
+			CurrentPathCornerIndex = 1;
+			return true;
+		}
 		return false;
 	}
 
@@ -745,6 +785,21 @@ bool AEnemyBatteryThief::BuildPathToWorldLocation(const FVector& DestinationWorl
 	{
 		CurrentPathPoints = NavPath->PathPoints;
 		CurrentPathCornerIndex = (CurrentPathPoints.Num() > 1) ? 1 : 0;
+		return true;
+	}
+
+	if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2 && bIsFollowingPlayer)
+	{
+		CurrentPathPoints = NavPath->PathPoints;
+		CurrentPathCornerIndex = 1;
+		return true;
+	}
+
+	if (!bHasNavAtStart)
+	{
+		CurrentPathPoints.Add(CurrentLocation);
+		CurrentPathPoints.Add(DestinationWorldPos);
+		CurrentPathCornerIndex = 1;
 		return true;
 	}
 
@@ -772,7 +827,7 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 	const FVector CurrentLocation = GetActorLocation();
 	FVector PathStartPos = CurrentLocation;
 	FNavLocation ProjectedStart;
-	if (NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(200.0f, 200.0f, 350.0f)))
+	if (NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(450.0f, 450.0f, 500.0f)))
 	{
 		PathStartPos = ProjectedStart.Location;
 	}
@@ -867,6 +922,37 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 	{
 		CurrentPathPoints.Add(FallbackNavPoint.Location);
 		CurrentPathCornerIndex = 0;
+		return;
+	}
+
+	// Final fallback when NavMesh is unbuilt or disconnected at spawn: wander in a clear direction on the ground.
+	static bool bLoggedNavWarning = false;
+	if (!bLoggedNavWarning)
+	{
+		bLoggedNavWarning = true;
+		UE_LOG(LogTemp, Warning, TEXT("[AEnemyBatteryThief] '%s' could not find a NavMesh path from %s — using direct ground wander fallback. Run Build -> Build Paths in Unreal Editor."),
+			*GetNameSafe(this), *CurrentLocation.ToString());
+	}
+
+	for (int32 TryIdx = 0; TryIdx < 12; ++TryIdx)
+	{
+		const float AngleRad = FMath::FRandRange(0.0f, 2.0f * PI);
+		const float Dist = FMath::FRandRange(350.0f, 1000.0f);
+		const FVector Candidate(
+			PatrolOrigin.X + FMath::Cos(AngleRad) * Dist,
+			PatrolOrigin.Y + FMath::Sin(AngleRad) * Dist,
+			CurrentLocation.Z
+		);
+
+		FHitResult WallHit;
+		FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(BatteryThiefDirectFallback), false, this);
+		if (!World->LineTraceSingleByChannel(WallHit, CurrentLocation + FVector(0.0f, 0.0f, 40.0f), Candidate + FVector(0.0f, 0.0f, 40.0f), ECC_WorldStatic, QueryParams))
+		{
+			CurrentPathPoints.Add(CurrentLocation);
+			CurrentPathPoints.Add(Candidate);
+			CurrentPathCornerIndex = 1;
+			return;
+		}
 	}
 }
 

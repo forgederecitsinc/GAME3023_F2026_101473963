@@ -118,11 +118,26 @@ public:
  // KillPermanently: kill permanently
 	void KillPermanently();
 
-	FVector SpawnLocation = FVector(-878.0f, -3679.0f, 10.0f);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
+	FVector SpawnLocation = FVector(-878.0f, -3679.0f, 40.0f);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
 	FRotator SpawnRotation = FRotator::ZeroRotator;
 
-	bool bSnapToSpawnLocationOnStart = false;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
+	bool bSnapToSpawnLocationOnStart = true;
+
+	// Coordinates of the spawn mats; one is chosen at BeginPlay when SpawnPoints is empty.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
+	TArray<FVector> SpawnLocations;
+
+	// Optional level actors (e.g. TargetPoints) to spawn at when the game starts.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
+	TArray<TObjectPtr<AActor>> SpawnPoints;
+
+	// When true, picks a random entry from SpawnPoints; when false, uses the first valid entry.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
+	bool bPickRandomSpawnPoint = true;
 
 	float BatteryDetectionRadius = 10000.0f;
 
@@ -162,17 +177,22 @@ public:
 
 	float PatrolPointWaitTime = 0.6f;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Patrol")
 	TArray<TObjectPtr<AActor>> CustomPatrolWaypoints;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Scanner")
 	FLinearColor ScannerLightColor = FLinearColor(1.0f, 0.35f, 0.05f);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Scanner")
 	FLinearColor AlertLightColor = FLinearColor(1.0f, 0.05f, 0.05f);
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Scanner")
 	float ScannerLightIntensity = 12000.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Scanner")
 	float ScannerLightRange = 800.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Scanner")
 	float ScannerOuterConeAngle = 28.0f;
 
 	UFUNCTION(BlueprintCallable, Category = "Battery Thief")
