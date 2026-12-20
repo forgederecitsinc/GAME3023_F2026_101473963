@@ -11,11 +11,16 @@ PROJECT INFORMATION
 - Made by: Roshan Christy R (Individual Project)
 - Opponent Mode: AI-Controlled Opponents (Enemy Drones and Battery Thieves)
 - Default Map: /Game/ThirdPerson/Lvl_ThirdPerson
+
+
+YOUTUBE VIDEOS
+
 - Devlog Playlist: https://youtube.com/playlist?list=PLTrp4MPfDxnU&si=yTCVesVuADo6oicV
-- Unlisted Project Videos:
-  - Why This UE5 Generator Checks Every Bushing: https://youtu.be/jF_931LlJDE?si=LdeBOBmDTWgw-FnL
-  - How My UE5 Battery Thief AI & Spawner Works: https://youtu.be/nYRkJrJ3fxQ?si=9PRh8dxyty-_tqPf
-  - How My UE5 Drone Cover Detection Works (And 2 AI Code Bugs): https://youtu.be/b0eTFGpO-CM
+- Why This UE5 Generator Checks Every Bushing: https://youtu.be/jF_931LlJDE?si=LdeBOBmDTWgw-FnL
+- How My UE5 Battery Thief AI & Spawner Works: https://youtu.be/nYRkJrJ3fxQ?si=9PRh8dxyty-_tqPf
+- How My UE5 Drone Cover Detection Works (And 2 AI Code Bugs): https://youtu.be/b0eTFGpO-CM
+- How the Tesla Tower Win Condition Works in UE5: https://youtu.be/8HVP7N5MQJY
+- Playtesting My Stealth Puzzle Game End-to-End in UE5: https://youtu.be/wvPmhfetThQ
 
 
 HOW TO LAUNCH AND PLAY
@@ -119,6 +124,8 @@ RESOLVED ISSUES
 4. Battery Thief Wall-Climbing and Center Structure Access: Battery Thieves used to walk up walls and follow the player up the stairs onto the center structure. I lowered the NavMesh bounds to ground level so thieves stay on the floor and cannot patrol or chase onto the center structure, giving the player a bit of breathing room from thieves while still being watched by drones.
 5. Enemy Drone Cover Check and Speed Tuning: Removed the carried-battery ignore check from IsPawnHidingUnderCover (EnemyDrone.cpp) since picking up a battery already turns off its collision (SetAttachmentCollisionEnabled(false) in BatteryCapsule.cpp), so it cannot block the line trace anyway. Also lowered Enemy Drone MovementSpeed from 450.0f to 350.0f (EnemyDrone.h).
 6. Redundant Drone Laser Particle Check: In IsPawnHidingUnderCover (EnemyDrone.cpp), both the overhead and sight line-trace checks were filtering out drone laser particles even though those particles only use overlap collision and have no blocking mesh collision, so the line trace can never hit them anyway. Commented out those particle checks while keeping the battery check since dropped batteries on the ground still have collision.
+7. Battery Thief Walking Through Walls & Stealing Tutorial Battery: The thief used to walk through walls (no wall check on movement and a straight-line fallback when cylinders weren't on the NavMesh) and could steal the tutorial battery. Fixed by adding wall collision checks in FollowCurrentNavPath (EnemyBatteryThief.cpp), removing the straight-line fallback, and adding a bCanBeStolenByThief toggle to skip tutorial cylinders.
+8. Bushing Stays Lit After Battery Is Stolen: After a thief stole a battery, the linked bushing stayed lit and still let the player win because SetLitUp (TransformerBushing.cpp) returned early when bStayLitOnceActivated was enabled. Fixed by letting SetLitUp turn the bushing back off whenever the laser stops hitting it.
 
 
 AI AND EXTERNAL RESOURCE DISCLOSURE
@@ -127,12 +134,6 @@ Google Antigravity was used to assist with writing, debugging, and organizing th
 
 
 DEVELOPMENT LOG
-
-Video Devlog Playlist: https://youtube.com/playlist?list=PLTrp4MPfDxnU&si=yTCVesVuADo6oicV
-Unlisted Project Videos:
-- Why This UE5 Generator Checks Every Bushing: https://youtu.be/jF_931LlJDE?si=LdeBOBmDTWgw-FnL
-- How My UE5 Battery Thief AI & Spawner Works: https://youtu.be/nYRkJrJ3fxQ?si=9PRh8dxyty-_tqPf
-- How My UE5 Drone Cover Detection Works (And 2 AI Code Bugs): https://youtu.be/b0eTFGpO-CM
 
 2026-10-05 - Project Kickoff and Initial Setup
 - Set up the Unreal Engine 5.8 project repository with Git LFS and .gitignore.
