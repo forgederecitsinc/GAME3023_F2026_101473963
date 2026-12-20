@@ -46,11 +46,13 @@ namespace LiveWireUtils
 		const FVector TraceStart = WorldPos + FVector(0.0f, 0.0f, 80.0f);
 		const FVector TraceEnd = WorldPos - FVector(0.0f, 0.0f, 350.0f);
 
+		//if there's no navmesh there
 		if (World->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ECC_WorldStatic, Params) && Hit.Normal.Z >= MinNormalZ)
 		{
 			return Hit.ImpactPoint.Z;
 		}
 
+		//if nothing was hit, return the original Z value
 		return WorldPos.Z;
 	}
 }

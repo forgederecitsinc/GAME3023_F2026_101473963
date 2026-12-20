@@ -37,7 +37,7 @@ public:
 
 	// Maximum total Battery Thieves spawned over the course of the level.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Battery Thief Spawn", meta = (ClampMin = "1"))
-	int32 MaxTotalBatteryThieves = 8;
+	int32 MaxTotalBatteryThieves = 12;
 
 protected:
 	virtual void BeginPlay() override;

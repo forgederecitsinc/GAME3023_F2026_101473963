@@ -139,7 +139,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Battery Thief|Spawn")
 	bool bPickRandomSpawnPoint = true;
 
-	float BatteryDetectionRadius = 10000.0f;
+	float BatteryDetectionRadius = 30000.0f;
 
 	float RemovalInteractionDistance = 230.0f;
 
@@ -171,7 +171,9 @@ public:
 
 	float GroundHeightOffset = 0.0f;
 
-	float PatrolRadius = 4500.0f;
+	float PatrolRadius = 12000.0f;
+
+	float MinPatrolDistance = 2000.0f;
 
 	float AcceptanceRadius = 35.0f;
 

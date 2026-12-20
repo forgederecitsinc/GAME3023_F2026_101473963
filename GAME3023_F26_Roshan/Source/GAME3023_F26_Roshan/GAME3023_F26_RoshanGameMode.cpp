@@ -71,16 +71,16 @@ void AGAME3023_F26_RoshanGameMode::SpawnBatteryThieves()
 
 	if (BatteryThiefSpawnLocations.IsValidIndex(0) && TotalSpawnedBatteryThieves < MaxTotalBatteryThieves)
 	{
-		SpawnBatteryThiefAtIndex(0);
+		SpawnBatteryThiefAtIndex(0); //spawns the first battery thief
 	}
 
 	if (BatteryThiefSpawnLocations.IsValidIndex(1) && (TotalSpawnedBatteryThieves + PendingReplacementSpawns) < MaxTotalBatteryThieves)
 	{
 		if (SecondThiefSpawnDelay > 0.0f)
 		{
-			++PendingReplacementSpawns;
+			++PendingReplacementSpawns; //reserves a slot
 			FTimerDelegate SpawnDelegate = FTimerDelegate::CreateUObject(this, &AGAME3023_F26_RoshanGameMode::SpawnBatteryThiefAtIndex, 1);
-			World->GetTimerManager().SetTimer(SecondThiefSpawnTimerHandle, SpawnDelegate, SecondThiefSpawnDelay, false);
+			World->GetTimerManager().SetTimer(SecondThiefSpawnTimerHandle, SpawnDelegate, SecondThiefSpawnDelay, false); //fires once
 		}
 		else
 		{
@@ -93,7 +93,7 @@ void AGAME3023_F26_RoshanGameMode::SpawnBatteryThiefAtIndex(int32 SpawnIndex)
 {
 	if (PendingReplacementSpawns > 0)
 	{
-		--PendingReplacementSpawns;
+		--PendingReplacementSpawns; //reduce a spot from the slot
 	}
 
 	UWorld* World = GetWorld();
@@ -132,7 +132,7 @@ void AGAME3023_F26_RoshanGameMode::SpawnBatteryThiefAtIndex(int32 SpawnIndex)
 		UGameplayStatics::FinishSpawningActor(SpawnedThief, SpawnTransform);
 
 		++TotalSpawnedBatteryThieves;
-		SpawnedThief->OnDestroyed.AddDynamic(this, &AGAME3023_F26_RoshanGameMode::OnBatteryThiefDestroyed);
+		SpawnedThief->OnDestroyed.AddDynamic(this, &AGAME3023_F26_RoshanGameMode::OnBatteryThiefDestroyed); //when battery thief is dead
 	}
 }
 

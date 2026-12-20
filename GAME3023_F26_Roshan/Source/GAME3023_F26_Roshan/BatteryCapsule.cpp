@@ -70,7 +70,7 @@ void ABatteryCapsule::Tick(float DeltaTime)
 // Shows interaction prompt when player walks into pickup range
 void ABatteryCapsule::OnInteractionBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (bIsCarried || bIsSocketed)
+	if (bIsCarried || bIsSocketed) //if carried or socketed
 	{
 		return;
 	}
@@ -96,7 +96,7 @@ void ABatteryCapsule::OnInteractionEndOverlap(UPrimitiveComponent* OverlappedCom
 // Picks up or grabs the battery when player presses interact
 bool ABatteryCapsule::Interact(AGAME3023_F26_RoshanCharacter* Player)
 {
-	if (!Player || bIsCarried || bIsSocketed)
+	if (!Player || bIsCarried || bIsSocketed) //if player is null, battery being carried or socketed
 	{
 		return false;
 	}

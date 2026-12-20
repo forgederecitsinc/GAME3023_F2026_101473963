@@ -362,7 +362,7 @@ FVector AEnemyBatteryThief::GetCylinderTriggerGroundCenter(const ARedPowerCylind
 		if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
 		{
 			FNavLocation ProjectedNav;
-			if (NavSys->ProjectPointToNavigation(CylinderBase, ProjectedNav, FVector(200.0f, 200.0f, 400.0f)))
+			if (NavSys->ProjectPointToNavigation(CylinderBase, ProjectedNav, FVector(450.0f, 450.0f, 500.0f)))
 			{
 				return ProjectedNav.Location;
 			}
@@ -405,7 +405,7 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 	const FVector CurrentLocation = GetActorLocation();
 	FVector PathStartPos = CurrentLocation;
 	FNavLocation ProjectedStart;
-	if (NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(200.0f, 200.0f, 350.0f)))
+	if (NavSys->ProjectPointToNavigation(CurrentLocation, ProjectedStart, FVector(450.0f, 450.0f, 500.0f)))
 	{
 		PathStartPos = ProjectedStart.Location;
 	}
@@ -414,10 +414,10 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 	const FVector ToThief2D = (PathStartPos - TriggerGroundCenter).GetSafeNormal2D();
 	const float BaseAngleRad = ToThief2D.IsNearlyZero() ? 0.0f : FMath::Atan2(ToThief2D.Y, ToThief2D.X);
 
-	TArray<FVector, TInlineAllocator<48>> CandidateGroundPoints;
+	TArray<FVector, TInlineAllocator<64>> CandidateGroundPoints;
 	CandidateGroundPoints.Add(TriggerGroundCenter);
 
-	const float RingRadii[] = { 80.0f, 140.0f, 200.0f, 260.0f, 320.0f };
+	const float RingRadii[] = { 80.0f, 150.0f, 230.0f, 320.0f, 420.0f, 520.0f };
 	const float AngleOffsetsDeg[] = { 0.0f, 45.0f, -45.0f, 90.0f, -90.0f, 135.0f, -135.0f, 180.0f };
 
 	for (float Radius : RingRadii)
@@ -433,13 +433,16 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 		}
 	}
 
-	const float MaxAllowedReach2D = FMath::Max(RemovalInteractionDistance + 120.0f, 350.0f);
+	const float MaxAllowedReach2D = FMath::Max(RemovalInteractionDistance + 300.0f, 550.0f);
 	bool bFoundValidGroundRoute = false;
+	bool bFoundPartialGroundRoute = false;
+	FVector BestPartialGroundPoint = FVector::ZeroVector;
+	float BestPartialPathLength = TNumericLimits<float>::Max();
 
 	for (const FVector& Candidate : CandidateGroundPoints)
 	{
 		FNavLocation ProjectedTarget;
-		if (!NavSys->ProjectPointToNavigation(Candidate, ProjectedTarget, FVector(150.0f, 150.0f, 350.0f)))
+		if (!NavSys->ProjectPointToNavigation(Candidate, ProjectedTarget, FVector(200.0f, 200.0f, 400.0f)))
 		{
 			continue;
 		}
@@ -450,7 +453,7 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 		}
 
 		if (FVector::Dist2D(ProjectedTarget.Location, TriggerGroundCenter) > MaxAllowedReach2D ||
-			FMath::Abs(ProjectedTarget.Location.Z - TriggerGroundCenter.Z) > 150.0f)
+			FMath::Abs(ProjectedTarget.Location.Z - TriggerGroundCenter.Z) > 250.0f)
 		{
 			continue;
 		}
@@ -480,9 +483,34 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 				bFoundValidGroundRoute = true;
 			}
 		}
+		else if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2)
+		{
+			const float PathLen = NavPath->GetPathLength();
+			if (PathLen < BestPartialPathLength)
+			{
+				BestPartialPathLength = PathLen;
+				BestPartialGroundPoint = ProjectedTarget.Location;
+				bFoundPartialGroundRoute = true;
+			}
+		}
 	}
 
-	return bFoundValidGroundRoute;
+	if (bFoundValidGroundRoute)
+	{
+		return true;
+	}
+
+	if (bFoundPartialGroundRoute)
+	{
+		OutGroundPoint = BestPartialGroundPoint;
+		OutNavPathLength = BestPartialPathLength;
+		return true;
+	}
+
+	// Fallback if NavMesh around the laser is disconnected/unbuilt: still attempt to move toward the laser.
+	OutGroundPoint = TriggerGroundCenter;
+	OutNavPathLength = FVector::Dist(CurrentLocation, TriggerGroundCenter);
+	return true;
 }
 
 // IsNearestThiefForCylinder: battery thief AI behavior
@@ -551,10 +579,7 @@ bool AEnemyBatteryThief::DoesLaserHaveWorkingBattery(const ARedPowerCylinder* Cy
 		return false;
 	}
 
-	return Cylinder->bHasBattery &&
-		Cylinder->bIsPowered &&
-		IsValid(Cylinder->InsertedBattery) &&
-		(Cylinder->InsertedBattery->BatteryShape == Cylinder->RequiredShape);
+	return Cylinder->bHasBattery && IsValid(Cylinder->InsertedBattery);
 }
 
 // FindNearestWorkingBatteryLaser: manages battery attachment and state
@@ -788,14 +813,15 @@ bool AEnemyBatteryThief::BuildPathToWorldLocation(const FVector& DestinationWorl
 		return true;
 	}
 
-	if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2 && bIsFollowingPlayer)
+	if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2 &&
+		(bIsFollowingPlayer || CurrentState == EBatteryThiefState::Approaching || CurrentState == EBatteryThiefState::Carrying))
 	{
 		CurrentPathPoints = NavPath->PathPoints;
 		CurrentPathCornerIndex = 1;
 		return true;
 	}
 
-	if (!bHasNavAtStart)
+	if (!bHasNavAtStart || CurrentState == EBatteryThiefState::Approaching || CurrentState == EBatteryThiefState::Carrying)
 	{
 		CurrentPathPoints.Add(CurrentLocation);
 		CurrentPathPoints.Add(DestinationWorldPos);
@@ -877,7 +903,15 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 		}
 	}
 
-	for (int32 Attempt = 0; Attempt < 30; ++Attempt)
+	const float EffectivePatrolRadius = FMath::Max(PatrolRadius, 12000.0f);
+	const float PreferredMinDistSq = FMath::Square(FMath::Max(MinPatrolDistance, 1500.0f));
+	const float AbsoluteMinDistSq = FMath::Square(220.0f);
+
+	TArray<TArray<FVector>> LongPatrolPaths;
+	TArray<FVector> BestFallbackPath;
+	float BestFallbackDistSq = 0.0f;
+
+	for (int32 Attempt = 0; Attempt < 36; ++Attempt)
 	{
 		FNavLocation RandomNavPoint;
 		bool bFoundPoint = false;
@@ -887,12 +921,11 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 		{
 			const int32 RandomIdx = FMath::RandRange(0, AnchorPoints.Num() - 1);
 			const FVector& Anchor = AnchorPoints[RandomIdx];
-			bFoundPoint = NavSys->GetRandomReachablePointInRadius(Anchor, 2000.0f, RandomNavPoint);
+			bFoundPoint = NavSys->GetRandomReachablePointInRadius(Anchor, 4500.0f, RandomNavPoint);
 		}
 		else if (Strategy == 1)
 		{
-			const float WanderRadius = FMath::Max(PatrolRadius, 6000.0f);
-			bFoundPoint = NavSys->GetRandomReachablePointInRadius(PathStartPos, WanderRadius, RandomNavPoint);
+			bFoundPoint = NavSys->GetRandomReachablePointInRadius(PathStartPos, EffectivePatrolRadius, RandomNavPoint);
 		}
 		else
 		{
@@ -901,7 +934,8 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 
 		if (bFoundPoint)
 		{
-			if (FVector::DistSquared2D(PathStartPos, RandomNavPoint.Location) < FMath::Square(220.0f))
+			const float DistSq2D = FVector::DistSquared2D(PathStartPos, RandomNavPoint.Location);
+			if (DistSq2D < AbsoluteMinDistSq)
 			{
 				continue;
 			}
@@ -909,16 +943,41 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 			UNavigationPath* NavPath = NavSys->FindPathToLocationSynchronously(World, PathStartPos, RandomNavPoint.Location, this);
 			if (IsGroundNavPathValid(NavPath))
 			{
-				CurrentPathPoints = NavPath->PathPoints;
-				CurrentPathCornerIndex = (CurrentPathPoints.Num() > 1) ? 1 : 0;
-				return;
+				if (DistSq2D >= PreferredMinDistSq)
+				{
+					LongPatrolPaths.Add(NavPath->PathPoints);
+					if (LongPatrolPaths.Num() >= 5)
+					{
+						break;
+					}
+				}
+				else if (DistSq2D > BestFallbackDistSq)
+				{
+					BestFallbackDistSq = DistSq2D;
+					BestFallbackPath = NavPath->PathPoints;
+				}
 			}
 		}
 	}
 
+	if (LongPatrolPaths.Num() > 0)
+	{
+		const int32 ChosenIdx = FMath::RandRange(0, LongPatrolPaths.Num() - 1);
+		CurrentPathPoints = LongPatrolPaths[ChosenIdx];
+		CurrentPathCornerIndex = (CurrentPathPoints.Num() > 1) ? 1 : 0;
+		return;
+	}
+
+	if (BestFallbackPath.Num() >= 2)
+	{
+		CurrentPathPoints = BestFallbackPath;
+		CurrentPathCornerIndex = 1;
+		return;
+	}
+
 	// Fallback if strict path validation rejected partial paths: move directly to a reachable NavMesh point.
 	FNavLocation FallbackNavPoint;
-	if (NavSys->GetRandomReachablePointInRadius(PathStartPos, FMath::Max(PatrolRadius, 2500.0f), FallbackNavPoint))
+	if (NavSys->GetRandomReachablePointInRadius(PathStartPos, EffectivePatrolRadius, FallbackNavPoint))
 	{
 		CurrentPathPoints.Add(FallbackNavPoint.Location);
 		CurrentPathCornerIndex = 0;
@@ -1261,7 +1320,7 @@ void AEnemyBatteryThief::TickApproaching(float DeltaTime)
 	const float DistZToTriggerGround = FMath::Abs(MyLoc.Z - TriggerGroundCenter.Z);
 	const float Dist3DToApproachPoint = FVector::Dist(MyLoc, CurrentLaserGroundApproachPoint);
 
-	if ((Dist2DToTriggerGround <= RemovalInteractionDistance && DistZToTriggerGround <= 160.0f) ||
+	if ((Dist2DToTriggerGround <= RemovalInteractionDistance && DistZToTriggerGround <= 250.0f) ||
 		Dist3DToApproachPoint <= FMath::Max(AcceptanceRadius * 1.5f, 65.0f))
 	{
 		CurrentState = EBatteryThiefState::Removing;

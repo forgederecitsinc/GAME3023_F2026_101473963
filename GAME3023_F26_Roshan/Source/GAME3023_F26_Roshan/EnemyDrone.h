@@ -58,7 +58,7 @@ public:
 
 	float PatrolHeight = 1500.0f;
 
-	float MovementSpeed = 450.0f;
+	float MovementSpeed = 350.0f;
 
 	float DiveLatchSpeed = 2200.0f;
 

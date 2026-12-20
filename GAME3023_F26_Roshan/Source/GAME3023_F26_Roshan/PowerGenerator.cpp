@@ -161,16 +161,17 @@ void APowerGenerator::GatherMonitoredBushings(TArray<ATransformerBushing*>& OutB
 {
 	OutBushings.Reset();
 
+	//add required bushings to the list
 	if (RequiredBushings.Num() > 0)
 	{
 		for (ATransformerBushing* Bushing : RequiredBushings)
 		{
 			if (IsValid(Bushing))
 			{
-				OutBushings.AddUnique(Bushing);
+				OutBushings.AddUnique(Bushing); //add unique bushings to the list
 			}
 		}
-		return;
+		return; //now that we know which bushings to monitor, you dont need to check for all bushings in the level
 	}
 
 	UWorld* World = GetWorld();
@@ -179,6 +180,7 @@ void APowerGenerator::GatherMonitoredBushings(TArray<ATransformerBushing*>& OutB
 		return;
 	}
 
+	//checks for all bushings in the level and adds them to the list
 	for (TActorIterator<ATransformerBushing> It(World); It; ++It)
 	{
 		if (IsValid(*It))
@@ -197,7 +199,7 @@ bool APowerGenerator::AreAllBushingsActivated(int32& OutLitCount, int32& OutTota
 	GatherMonitoredBushings(Bushings);
 
 	OutTotalCount = Bushings.Num();
-	if (OutTotalCount == 0)
+	if (OutTotalCount == 0) //if there are no bushings in level
 	{
 		return false;
 	}
@@ -206,12 +208,22 @@ bool APowerGenerator::AreAllBushingsActivated(int32& OutLitCount, int32& OutTota
 	{
 		if (Bushing && Bushing->bIsLitUp)
 		{
-			++OutLitCount;
+			++OutLitCount; //count how many bushings are lit up
 		}
 	}
 
-	return OutLitCount == OutTotalCount;
+	return OutLitCount == OutTotalCount; //if all of them are lit
 }
+
+//the generator checks for every bushings in the level
+// maxbushing = 4;
+// for (const ATransformerBushing* Bushing : Bushings)
+// 	{
+// 		if (Bushing && Bushing->bIsLitUp)
+// 		{
+// 			++OutLitCount;
+// 		}
+// 	}
 
 bool APowerGenerator::CanPlayerInteract(const AActor* InPlayerActor) const
 {

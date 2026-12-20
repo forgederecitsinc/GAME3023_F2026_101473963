@@ -132,7 +132,7 @@ void AEnemyDrone::ResetToStartAndResumePatrol()
 	AdvanceToNextPatrolDestination();
 }
 
-// Checks if pawn is covered by a roof or umbrella to avoid detection
+// Checks if pawn is covered by a roof or an object to avoid detection
 bool AEnemyDrone::IsPawnHidingUnderCover(const APawn* TargetPawn) const
 {
 	if (!IsValid(TargetPawn))
@@ -146,39 +146,45 @@ bool AEnemyDrone::IsPawnHidingUnderCover(const APawn* TargetPawn) const
 		return false;
 	}
 
-	const FVector PawnPos = TargetPawn->GetActorLocation();
-	const FVector TraceStart = PawnPos + FVector(0.0f, 0.0f, 40.0f);
+	const FVector PawnPos = TargetPawn->GetActorLocation(); //player location
+	const FVector TraceStart = PawnPos + FVector(0.0f, 0.0f, 40.0f); //linetrace starts 40pts above player
 	const FVector TraceEnd = FVector(PawnPos.X, PawnPos.Y, FMath::Max(GetActorLocation().Z + 200.0f, 1500.0f));
 
-	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(DroneCoverCheck), false, this);
-	QueryParams.AddIgnoredActor(TargetPawn);
- 
-	if (const AGAME3023_F26_RoshanCharacter* PlayerChar = Cast<AGAME3023_F26_RoshanCharacter>(TargetPawn))
-	{
-		if (PlayerChar->GetCarriedBattery())
-		{
-			QueryParams.AddIgnoredActor(PlayerChar->GetCarriedBattery());
-		}
-	}
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(DroneCoverCheck), false, this); //ignores drone itself
+	QueryParams.AddIgnoredActor(TargetPawn); //ignores player
 
+	// if (const AGAME3023_F26_RoshanCharacter* PlayerChar = Cast<AGAME3023_F26_RoshanCharacter>(TargetPawn))
+	// {
+	// 	if (PlayerChar->GetCarriedBattery())
+	// 	{
+	// 		QueryParams.AddIgnoredActor(PlayerChar->GetCarriedBattery());
+	// 	}
+	// }
+
+	//gemini antigravity ide
+
+	// Check for any blocking objects between the pawn and the drone's light
 	FHitResult OverheadHit;
 	if (World->LineTraceSingleByChannel(OverheadHit, TraceStart, TraceEnd, ECC_Visibility, QueryParams))
 	{
 		AActor* HitActor = OverheadHit.GetActor();
-		if (HitActor && !HitActor->IsA(ADroneLaserParticle::StaticClass()) && !HitActor->IsA(ABatteryCapsule::StaticClass()))
+		// if (HitActor && !HitActor->IsA(ADroneLaserParticle::StaticClass()) && !HitActor->IsA(ABatteryCapsule::StaticClass()))
+		if (HitActor && !HitActor->IsA(ABatteryCapsule::StaticClass())) //makes sure battery capsule doesn't block the drone's light detection
 		{
 			return true;
 		}
 	}
 
+	// Additional check for downward laser light obstruction
 	if (DownwardLaserLight)
 	{
 		FHitResult SightHit;
 		const FVector LightPos = DownwardLaserLight->GetComponentLocation();
-		if (World->LineTraceSingleByChannel(SightHit, LightPos, TraceStart, ECC_Visibility, QueryParams))
+		if (World->LineTraceSingleByChannel(SightHit, LightPos, TraceStart, ECC_Visibility, QueryParams)) //checks if player is under light cone
 		{
 			AActor* HitActor = SightHit.GetActor();
-			if (HitActor && !HitActor->IsA(ADroneLaserParticle::StaticClass()) && !HitActor->IsA(ABatteryCapsule::StaticClass()))
+			// if (HitActor && !HitActor->IsA(ADroneLaserParticle::StaticClass()) && !HitActor->IsA(ABatteryCapsule::StaticClass()))
+			if (HitActor && !HitActor->IsA(ABatteryCapsule::StaticClass()))
 			{
 				return true;
 			}
