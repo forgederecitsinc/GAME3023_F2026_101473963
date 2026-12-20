@@ -263,6 +263,9 @@ private:
  // Navigation and pathfinding
 	void FollowCurrentNavPath(float DeltaTime, float SpeedToUse);
 
+ // Sweeps movement against walls/obstacles and slides or triggers repath if blocked
+	bool TryMoveWithWallCollision(const FVector& DesiredLocation, const FVector& MoveDir2D, float StepDist);
+
  // Battery state and handling
 	void CompleteBatteryRemoval();
 

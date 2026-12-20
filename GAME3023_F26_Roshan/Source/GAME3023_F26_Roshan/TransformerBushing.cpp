@@ -75,7 +75,7 @@ void ATransformerBushing::OnTargetHitStateChanged(ALaserTarget* Target, bool bIs
 // SetLitUp: changes the lit state, appearance, sound, and Blueprint events.
 void ATransformerBushing::SetLitUp(bool bLit)
 {
-	if ((bStayLitOnceActivated && bIsLitUp && !bLit) || bIsLitUp == bLit)
+	if (bIsLitUp == bLit)
 	{
 		return;
 	}

@@ -82,6 +82,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Laser")
 	bool bPreviewLaserInEditor = false;
 
+	// When false (e.g. tutorial cylinder), Battery Thieves will never target or steal its battery.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Gameplay")
+	bool bCanBeStolenByThief = true;
+
 	bool bIsTargetDetected = false;
 
 	UPROPERTY()

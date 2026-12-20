@@ -500,17 +500,8 @@ bool AEnemyBatteryThief::ComputeGroundStealApproachPoint(const ARedPowerCylinder
 		return true;
 	}
 
-	if (bFoundPartialGroundRoute)
-	{
-		OutGroundPoint = BestPartialGroundPoint;
-		OutNavPathLength = BestPartialPathLength;
-		return true;
-	}
-
-	// Fallback if NavMesh around the laser is disconnected/unbuilt: still attempt to move toward the laser.
-	OutGroundPoint = TriggerGroundCenter;
-	OutNavPathLength = FVector::Dist(CurrentLocation, TriggerGroundCenter);
-	return true;
+	// Do not fall back to partial or disconnected routes (prevents targeting cylinders behind walls or in tutorial rooms).
+	return false;
 }
 
 // IsNearestThiefForCylinder: battery thief AI behavior
@@ -574,7 +565,7 @@ bool AEnemyBatteryThief::IsNearestThiefForCylinder(const ARedPowerCylinder* Cyli
 // DoesLaserHaveWorkingBattery: manages battery attachment and state
 bool AEnemyBatteryThief::DoesLaserHaveWorkingBattery(const ARedPowerCylinder* Cylinder) const
 {
-	if (!IsValid(Cylinder))
+	if (!IsValid(Cylinder) || !Cylinder->bCanBeStolenByThief)
 	{
 		return false;
 	}
@@ -795,13 +786,6 @@ bool AEnemyBatteryThief::BuildPathToWorldLocation(const FVector& DestinationWorl
 	FNavLocation ProjectedTarget;
 	if (!NavSys->ProjectPointToNavigation(DestinationWorldPos, ProjectedTarget, FVector(450.0f, 450.0f, 500.0f)))
 	{
-		if (!bHasNavAtStart || bIsFollowingPlayer)
-		{
-			CurrentPathPoints.Add(CurrentLocation);
-			CurrentPathPoints.Add(DestinationWorldPos);
-			CurrentPathCornerIndex = 1;
-			return true;
-		}
 		return false;
 	}
 
@@ -813,18 +797,9 @@ bool AEnemyBatteryThief::BuildPathToWorldLocation(const FVector& DestinationWorl
 		return true;
 	}
 
-	if (NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2 &&
-		(bIsFollowingPlayer || CurrentState == EBatteryThiefState::Approaching || CurrentState == EBatteryThiefState::Carrying))
+	if (bIsFollowingPlayer && NavPath && NavPath->IsValid() && NavPath->PathPoints.Num() >= 2)
 	{
 		CurrentPathPoints = NavPath->PathPoints;
-		CurrentPathCornerIndex = 1;
-		return true;
-	}
-
-	if (!bHasNavAtStart || CurrentState == EBatteryThiefState::Approaching || CurrentState == EBatteryThiefState::Carrying)
-	{
-		CurrentPathPoints.Add(CurrentLocation);
-		CurrentPathPoints.Add(DestinationWorldPos);
 		CurrentPathCornerIndex = 1;
 		return true;
 	}
@@ -975,13 +950,17 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 		return;
 	}
 
-	// Fallback if strict path validation rejected partial paths: move directly to a reachable NavMesh point.
+	// Fallback if strict path validation rejected partial paths: find a valid NavMesh path to a reachable point.
 	FNavLocation FallbackNavPoint;
 	if (NavSys->GetRandomReachablePointInRadius(PathStartPos, EffectivePatrolRadius, FallbackNavPoint))
 	{
-		CurrentPathPoints.Add(FallbackNavPoint.Location);
-		CurrentPathCornerIndex = 0;
-		return;
+		UNavigationPath* FallbackPath = NavSys->FindPathToLocationSynchronously(World, PathStartPos, FallbackNavPoint.Location, this);
+		if (IsGroundNavPathValid(FallbackPath))
+		{
+			CurrentPathPoints = FallbackPath->PathPoints;
+			CurrentPathCornerIndex = 1;
+			return;
+		}
 	}
 
 	// Final fallback when NavMesh is unbuilt or disconnected at spawn: wander in a clear direction on the ground.
@@ -1005,7 +984,7 @@ void AEnemyBatteryThief::PickNextNavMeshPatrolDestination()
 
 		FHitResult WallHit;
 		FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(BatteryThiefDirectFallback), false, this);
-		if (!World->LineTraceSingleByChannel(WallHit, CurrentLocation + FVector(0.0f, 0.0f, 40.0f), Candidate + FVector(0.0f, 0.0f, 40.0f), ECC_WorldStatic, QueryParams))
+		if (!World->SweepSingleByChannel(WallHit, CurrentLocation + FVector(0.0f, 0.0f, 45.0f), Candidate + FVector(0.0f, 0.0f, 45.0f), FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(34.0f), QueryParams))
 		{
 			CurrentPathPoints.Add(CurrentLocation);
 			CurrentPathPoints.Add(Candidate);
@@ -1049,10 +1028,88 @@ void AEnemyBatteryThief::FollowCurrentNavPath(float DeltaTime, float SpeedToUse)
 	CurrentGroundZ = FMath::FInterpTo(CurrentGroundZ, SampledSurfaceZ, DeltaTime, 20.0f);
 	const float TargetZ = CurrentGroundZ + GroundHeightOffset;
 
-	SetActorLocation(FVector(
+	const FVector DesiredLocation(
 		CurrentLocation.X + MoveDir2D.X * StepDist,
 		CurrentLocation.Y + MoveDir2D.Y * StepDist,
-		TargetZ));
+		TargetZ);
+
+	TryMoveWithWallCollision(DesiredLocation, MoveDir2D, StepDist);
+}
+
+// TryMoveWithWallCollision: sweeps against walls/obstacles, slides along walls if possible, or clears the path if blocked.
+bool AEnemyBatteryThief::TryMoveWithWallCollision(const FVector& DesiredLocation, const FVector& MoveDir2D, float StepDist)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		SetActorLocation(DesiredLocation);
+		return true;
+	}
+
+	const FVector CurrentLocation = GetActorLocation();
+	const FVector SweepOffset(0.0f, 0.0f, 45.0f);
+	const FCollisionShape AgentShape = FCollisionShape::MakeSphere(34.0f);
+
+	FCollisionObjectQueryParams ObjParams;
+	ObjParams.AddObjectTypesToQuery(ECC_WorldStatic);
+	ObjParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+
+	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(BatteryThiefWallSweep), false, this);
+	if (IsValid(StolenBattery))
+	{
+		QueryParams.AddIgnoredActor(StolenBattery);
+	}
+
+	FHitResult Hit;
+	const bool bHit = World->SweepSingleByObjectType(
+		Hit,
+		CurrentLocation + SweepOffset,
+		DesiredLocation + SweepOffset,
+		FQuat::Identity,
+		ObjParams,
+		AgentShape,
+		QueryParams);
+
+	if (!bHit || Hit.Normal.Z > 0.65f)
+	{
+		SetActorLocation(DesiredLocation);
+		return true;
+	}
+
+	// Wall or obstacle hit: try sliding along the wall surface in 2D.
+	const FVector HitNormal2D = FVector(Hit.Normal.X, Hit.Normal.Y, 0.0f).GetSafeNormal();
+	const FVector SlideDir2D = (MoveDir2D - FVector::DotProduct(MoveDir2D, HitNormal2D) * HitNormal2D).GetSafeNormal();
+
+	if (!SlideDir2D.IsNearlyZero())
+	{
+		const FVector Depenetration = Hit.bStartPenetrating ? (HitNormal2D * (Hit.PenetrationDepth + 1.0f)) : FVector::ZeroVector;
+		const FVector SlideLocation(
+			CurrentLocation.X + Depenetration.X + SlideDir2D.X * (StepDist * 0.75f),
+			CurrentLocation.Y + Depenetration.Y + SlideDir2D.Y * (StepDist * 0.75f),
+			DesiredLocation.Z);
+
+		FHitResult SlideHit;
+		const bool bSlideHit = World->SweepSingleByObjectType(
+			SlideHit,
+			CurrentLocation + SweepOffset,
+			SlideLocation + SweepOffset,
+			FQuat::Identity,
+			ObjParams,
+			AgentShape,
+			QueryParams);
+
+		if (!bSlideHit || SlideHit.Normal.Z > 0.65f)
+		{
+			SetActorLocation(SlideLocation);
+			return true;
+		}
+	}
+
+	// Fully blocked by a wall: stop moving into it and trigger a repath.
+	CurrentPathPoints.Reset();
+	CurrentPathCornerIndex = 0;
+	PathRepathTimer = 0.0f;
+	return false;
 }
 
 // ReturnToPatrol: clears the current task and sends the thief back to patrol.

@@ -60,6 +60,7 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "LiveWire|Gameplay")
 	bool bIsLitUp = false;
 
+	// Legacy flag kept for Blueprint compatibility; bushings now always turn off when power is lost.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "LiveWire|Gameplay")
 	bool bStayLitOnceActivated = false;
 
