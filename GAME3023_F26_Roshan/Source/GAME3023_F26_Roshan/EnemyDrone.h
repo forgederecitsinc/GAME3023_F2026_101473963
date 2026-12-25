@@ -107,7 +107,7 @@ public:
 
 	float DetectionRadiusPadding = 55.0f;
 
-	bool bIsFollowingPlayer = false;
+	bool bIsFollowingPlayer = false; //follow player or not
 
 	UFUNCTION(BlueprintCallable, Category = "Drone|Laser Light")
 	// Applies the current spotlight and movement settings.

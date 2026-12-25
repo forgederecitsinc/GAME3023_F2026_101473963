@@ -157,12 +157,12 @@ void ABatteryCapsule::OnSocketed(AActor* SocketActor, USceneComponent* AttachTar
 	}
 	else if (SocketActor)
 	{
-		AttachToActor(SocketActor, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		AttachToActor(SocketActor, FAttachmentTransformRules::SnapToTargetNotIncludingScale); // Attach to the socket actor
 	}
 
-	SetActorRelativeLocation(FVector::ZeroVector);
-	SetActorRelativeRotation(FRotator::ZeroRotator);
-	SetActorRelativeScale3D(FVector(0.45f));
+	SetActorRelativeLocation(FVector::ZeroVector); // Reset position to the socket's origin
+	SetActorRelativeRotation(FRotator::ZeroRotator); // Reset rotation to match the socket's orientation
+	SetActorRelativeScale3D(FVector(0.45f)); //scales down the mesh to fit into the socket
 	SetAttachmentCollisionEnabled(false); // Disable collision while socketed to prevent physics issues
 }
 
